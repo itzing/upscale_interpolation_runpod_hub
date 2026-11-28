@@ -1,0 +1,12 @@
+{
+  "selection": "Last commit before the deployed image build, 2026-04-13T14:24Z. Python packages are resolved during build; full runtime identity with the old image is not claimed.",
+  "repos": {
+    "comfyanonymous/ComfyUI": "acd718598eca0b944a1a7a82072a9dec40d3d4f7",
+    "Comfy-Org/ComfyUI-Manager": "03b54019ff35c558dad522eaf57a25b0add8d6b1",
+    "Fannovel16/ComfyUI-Frame-Interpolation": "26545cc2dd95bc3d27f056016300673bdeee78f5",
+    "chflame163/ComfyUI_LayerStyle": "d94bef1ee5ed3656f5ff1bb2830a4ffd94f40935",
+    "kijai/ComfyUI-KJNodes": "52807058a17532dd3d03f2143fb4c52beab5f936",
+    "Kosinkadink/ComfyUI-VideoHelperSuite": "2984ec4c4b93292421888f38db74a5e8802a8ff8",
+    "numz/ComfyUI-SeedVR2_VideoUpscaler": "4490bd1f482e026674543386bb2a4d176da245b9"
+  }
+}
