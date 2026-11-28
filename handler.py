@@ -15,6 +15,7 @@ import cv2
 import runpod
 import websocket
 from PIL import Image
+from upscale_controls import resolve_controls, build_workflow, convert_image, validate_runtime
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 
@@ -780,7 +781,7 @@ def handler(job):
                 width, height = get_image_dimensions(input_path)
             else:
                 width, height = get_video_dimensions(input_path)
-                if task_type == 'video_upscale_and_interpolation':
+                if task_type == 'video_upscale_and_interpolation' or job_input.get('upscale_options') is not None:
                     video_fps = get_video_fps(input_path)
                     logger.info(f'Original video FPS: {video_fps}')
             resolution = calculate_resolution(width, height)
@@ -789,7 +790,14 @@ def handler(job):
 
         workflow_dir = os.path.join(os.path.dirname(__file__), 'workflow')
 
-        if task_type == 'image_upscale':
+        advanced_controls = None
+        if 'upscale_options' in job_input:
+            advanced_controls = resolve_controls(job_input['upscale_options'], input_type, width, height, video_fps)
+            expected_task = {'upscale':'upscale','interpolate':'interpolation','upscale_and_interpolate':'upscale_and_interpolation'}[advanced_controls['effective']['mode']]
+            if job_input.get('task_type', 'upscale') != expected_task:
+                raise ValueError('task_type conflicts with upscale_options.mode')
+            prompt = build_workflow(workflow_dir, advanced_controls, os.path.basename(input_path), input_type)
+        elif task_type == 'image_upscale':
             workflow_path = os.path.join(workflow_dir, 'image_upscale.json')
             prompt = load_workflow(workflow_path)
             prompt['16']['inputs']['image'] = os.path.basename(input_path)
@@ -821,6 +829,9 @@ def handler(job):
         logger.info(f'Copied input file to ComfyUI input dir: {comfyui_input_path}')
 
         ensure_http_ready()
+        if advanced_controls:
+            with urllib.request.urlopen(f'http://{server_address}:8188/object_info', timeout=20) as response:
+                validate_runtime(prompt, json.load(response))
         ws = connect_websocket()
 
         if input_type == 'image':
@@ -834,6 +845,13 @@ def handler(job):
 
         if not result_path:
             return {'error': f'Failed to create {input_type} output'}
+
+        if advanced_controls and input_type == 'image':
+            result_path = convert_image(result_path, advanced_controls)
+        result_mime = 'video/mp4' if input_type == 'video' else 'image/png'
+        if advanced_controls:
+            fmt = advanced_controls['output']['format']
+            result_mime = {'png':'image/png','jpeg':'image/jpeg','webp':'image/webp','h264-mp4':'video/mp4','h265-mp4':'video/mp4','vp9-webm':'video/webm'}[fmt]
 
         if transport_request:
             try:
@@ -867,8 +885,9 @@ def handler(job):
                         attempt_id,
                         output_path,
                         'video' if input_type == 'video' else 'image',
-                        'video/mp4' if input_type == 'video' else 'image/png'
-                    )
+                        result_mime
+                    ),
+                    **({'upscale_controls': advanced_controls} if advanced_controls else {})
                 }
             except Exception as transport_error:
                 logger.error(f'Transport result finalization failed in endpoint: {transport_error}')
@@ -885,12 +904,12 @@ def handler(job):
                     result_data = base64.b64encode(file.read()).decode('utf-8')
 
                 if input_type == 'image':
-                    encrypted = encrypt_output_base64(result_data, IMAGE_RESULT_AAD, 'image/png')
+                    encrypted = encrypt_output_base64(result_data, IMAGE_RESULT_AAD, result_mime)
                     if encrypted:
                         logger.info('Returning encrypted image payload')
                         return {'image_encrypted': encrypted}
                 else:
-                    encrypted = encrypt_output_base64(result_data, VIDEO_RESULT_AAD, 'video/mp4')
+                    encrypted = encrypt_output_base64(result_data, VIDEO_RESULT_AAD, result_mime)
                     if encrypted:
                         logger.info('Returning encrypted video payload')
                         return {'video_encrypted': encrypted}

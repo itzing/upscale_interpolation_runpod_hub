@@ -1,0 +1,36 @@
+{
+  "main_pass": [
+    "-n",
+    "-c:v",
+    "libvpx-vp9",
+    "-pix_fmt",
+    "yuv420p",
+    "-crf",
+    [
+      "crf",
+      "INT",
+      {
+        "default": 28,
+        "min": 0,
+        "max": 51,
+        "step": 1
+      }
+    ],
+    "-b:v",
+    "0",
+    "-row-mt",
+    "1"
+  ],
+  "audio_pass": [
+    "-c:a",
+    "libopus"
+  ],
+  "save_metadata": [
+    "save_metadata",
+    "BOOLEAN",
+    {
+      "default": true
+    }
+  ],
+  "extension": "webm"
+}

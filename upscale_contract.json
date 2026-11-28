@@ -1,0 +1,243 @@
+{
+  "version": 1,
+  "model": "SeedVR2 7B Sharp FP8 + RIFE 4.9",
+  "limits": {
+    "maxOutputPixels": 16777216,
+    "maxOutputSide": 8192,
+    "maxOutputFps": 240
+  },
+  "groups": {
+    "resize": {
+      "scale": {
+        "type": "number",
+        "default": 2,
+        "min": 1,
+        "max": 4,
+        "description": "Multiplier for both dimensions; mutually exclusive with shortSide."
+      },
+      "shortSide": {
+        "type": "integer",
+        "default": null,
+        "min": 64,
+        "max": 4096,
+        "multipleOf": 2,
+        "description": "Target shorter edge. Preserves aspect ratio; excludes scale."
+      },
+      "maxSide": {
+        "type": "integer",
+        "default": 8192,
+        "min": 64,
+        "max": 8192,
+        "multipleOf": 2,
+        "description": "Proportional maximum edge cap. No crop or stretch."
+      }
+    },
+    "seedVR": {
+      "seed": {
+        "type": "integer",
+        "default": 42,
+        "min": 0,
+        "max": 2147483647
+      },
+      "colorCorrection": {
+        "type": "enum",
+        "default": "lab",
+        "values": [
+          "lab",
+          "wavelet",
+          "wavelet_adaptive",
+          "hsv",
+          "adain",
+          "none"
+        ]
+      },
+      "inputNoise": {
+        "type": "number",
+        "default": 0,
+        "min": 0,
+        "max": 1,
+        "description": "Input noise injection, not denoise strength; start at zero."
+      },
+      "latentNoise": {
+        "type": "number",
+        "default": 0,
+        "min": 0,
+        "max": 1,
+        "description": "Latent noise injection; can soften or change details."
+      },
+      "batchSize": {
+        "type": "integer",
+        "default": 33,
+        "min": 1,
+        "max": 129,
+        "videoOnly": true,
+        "description": "Frames per batch; must be 4n+1."
+      },
+      "uniformBatchSize": {
+        "type": "boolean",
+        "default": true,
+        "videoOnly": true
+      },
+      "temporalOverlap": {
+        "type": "integer",
+        "default": 3,
+        "min": 0,
+        "max": 16,
+        "videoOnly": true
+      },
+      "prependFrames": {
+        "type": "integer",
+        "default": 0,
+        "min": 0,
+        "max": 32,
+        "videoOnly": true
+      }
+    },
+    "interpolation": {
+      "multiplier": {
+        "type": "integer",
+        "default": 2,
+        "min": 2,
+        "max": 4
+      },
+      "fastMode": {
+        "type": "boolean",
+        "default": true
+      },
+      "ensemble": {
+        "type": "boolean",
+        "default": true
+      },
+      "scaleFactor": {
+        "type": "enum",
+        "default": 1,
+        "values": [
+          0.25,
+          0.5,
+          1,
+          2,
+          4
+        ]
+      }
+    },
+    "output": {
+      "imageFormat": {
+        "type": "enum",
+        "default": "png",
+        "values": [
+          "png",
+          "jpeg",
+          "webp"
+        ],
+        "imageOnly": true
+      },
+      "imageQuality": {
+        "type": "integer",
+        "default": 95,
+        "min": 1,
+        "max": 100,
+        "imageOnly": true,
+        "description": "JPEG/WebP quality; PNG is lossless and rejects this option."
+      },
+      "videoFormat": {
+        "type": "enum",
+        "default": "h264-mp4",
+        "values": [
+          "h264-mp4",
+          "h265-mp4",
+          "vp9-webm"
+        ],
+        "videoOnly": true
+      },
+      "crf": {
+        "type": "integer",
+        "default": 19,
+        "min": 0,
+        "max": 51,
+        "videoOnly": true
+      },
+      "preserveAudio": {
+        "type": "boolean",
+        "default": true,
+        "videoOnly": true
+      }
+    },
+    "performance": {
+      "encodeTiled": {
+        "type": "boolean",
+        "default": true
+      },
+      "encodeTileSize": {
+        "type": "integer",
+        "default": 1024,
+        "min": 128,
+        "max": 2048,
+        "multipleOf": 64
+      },
+      "encodeTileOverlap": {
+        "type": "integer",
+        "default": 128,
+        "min": 0,
+        "max": 512,
+        "multipleOf": 16
+      },
+      "decodeTiled": {
+        "type": "boolean",
+        "default": true
+      },
+      "decodeTileSize": {
+        "type": "integer",
+        "default": 1024,
+        "min": 128,
+        "max": 2048,
+        "multipleOf": 64,
+        "videoDefault": 768
+      },
+      "decodeTileOverlap": {
+        "type": "integer",
+        "default": 128,
+        "min": 0,
+        "max": 512,
+        "multipleOf": 16
+      },
+      "blocksToSwap": {
+        "type": "integer",
+        "default": 0,
+        "min": 0,
+        "max": 36
+      },
+      "swapIoComponents": {
+        "type": "boolean",
+        "default": false
+      },
+      "ditOffload": {
+        "type": "enum",
+        "default": "cpu",
+        "values": [
+          "cpu",
+          "cuda:0",
+          "none"
+        ]
+      },
+      "vaeOffload": {
+        "type": "enum",
+        "default": "cpu",
+        "values": [
+          "cpu",
+          "cuda:0",
+          "none"
+        ],
+        "videoDefault": "cuda:0"
+      },
+      "tensorOffload": {
+        "type": "enum",
+        "default": "cpu",
+        "values": [
+          "cpu",
+          "cuda:0",
+          "none"
+        ]
+      }
+    }
+  }
+}
