@@ -1,8 +1,63 @@
-# Preserve the proven worker runtime and baked models. No runtime downloads.
-FROM registry.runpod.net/itzing-upscale-interpolation-runpod-hub-main-dockerfile:76dfc466a
-COPY handler.py upscale_controls.py upscale_contract.json /
-COPY workflow/ /workflow/
+# Use specific version of nvidia cuda image
+FROM wlsdml1114/engui_genai-base_ada_flash:1.1 as runtime
+
+RUN pip install -U "huggingface_hub[hf_transfer]"
+RUN pip install runpod websocket-client cryptography
+
+WORKDIR /
+
+RUN git clone https://github.com/comfyanonymous/ComfyUI.git && \
+    cd /ComfyUI && git checkout acd718598eca0b944a1a7a82072a9dec40d3d4f7 && \
+    pip install -r requirements.txt
+
+RUN cd /ComfyUI/custom_nodes && \
+    git clone https://github.com/Comfy-Org/ComfyUI-Manager.git && \
+    cd ComfyUI-Manager && git checkout 03b54019ff35c558dad522eaf57a25b0add8d6b1 && \
+    pip install -r requirements.txt
+    
+RUN cd /ComfyUI/custom_nodes && \
+    git clone https://github.com/Fannovel16/ComfyUI-Frame-Interpolation.git && cd ComfyUI-Frame-Interpolation && git checkout 26545cc2dd95bc3d27f056016300673bdeee78f5
+
+RUN cd /ComfyUI/custom_nodes/ComfyUI-Frame-Interpolation && \
+    python install.py
+
+RUN cd /ComfyUI/custom_nodes && \
+    git clone https://github.com/chflame163/ComfyUI_LayerStyle.git && \
+    cd ComfyUI_LayerStyle && git checkout d94bef1ee5ed3656f5ff1bb2830a4ffd94f40935 && \
+    pip install -r requirements.txt
+
+RUN cd /ComfyUI/custom_nodes && \
+    git clone https://github.com/kijai/ComfyUI-KJNodes && \
+    cd ComfyUI-KJNodes && git checkout 52807058a17532dd3d03f2143fb4c52beab5f936 && \
+    pip install -r requirements.txt
+
+RUN cd /ComfyUI/custom_nodes && \
+    git clone https://github.com/Kosinkadink/ComfyUI-VideoHelperSuite && \
+    cd ComfyUI-VideoHelperSuite && git checkout 2984ec4c4b93292421888f38db74a5e8802a8ff8 && \
+    pip install -r requirements.txt
+
+RUN cd /ComfyUI/custom_nodes && \
+    git clone https://github.com/numz/ComfyUI-SeedVR2_VideoUpscaler && \
+    cd ComfyUI-SeedVR2_VideoUpscaler && git checkout 4490bd1f482e026674543386bb2a4d176da245b9 && \
+    pip install -r requirements.txt
+
+
+RUN mkdir -p /ComfyUI/models/SEEDVR2
+
+# RUN wget https://huggingface.co/Kim2091/2x-AnimeSharpV4/resolve/main/2x-AnimeSharpV4_Fast_RCAN_PU.safetensors -O /ComfyUI/models/upscale_models/2x-AnimeSharpV4_Fast_RCAN_PU.safetensors
+RUN wget https://huggingface.co/AInVFX/SeedVR2_comfyUI/resolve/main/seedvr2_ema_7b_sharp_fp8_e4m3fn_mixed_block35_fp16.safetensors -O /ComfyUI/models/SEEDVR2/seedvr2_ema_7b_sharp_fp8_e4m3fn_mixed_block35_fp16.safetensors
+# RUN wget https://huggingface.co/numz/SeedVR2_comfyUI/resolve/main/seedvr2_ema_3b_fp8_e4m3fn.safetensors -O /ComfyUI/models/SEEDVR2/seedvr2_ema_3b_fp8_e4m3fn.safetensors
+RUN wget https://huggingface.co/numz/SeedVR2_comfyUI/resolve/main/ema_vae_fp16.safetensors -O /ComfyUI/models/SEEDVR2/ema_vae_fp16.safetensors
+RUN mkdir -p /ComfyUI/custom_nodes/ComfyUI-Frame-Interpolation/ckpts/rife && wget https://huggingface.co/hfmaster/models-moved/resolve/cab6dcee2fbb05e190dbb8f536fbdaa489031a14/rife/rife49.pth -O /ComfyUI/custom_nodes/ComfyUI-Frame-Interpolation/ckpts/rife/rife49.pth
+
+
+WORKDIR /
+
+COPY . .
 COPY workflow/engui-vp9-webm.json /ComfyUI/custom_nodes/ComfyUI-VideoHelperSuite/video_formats/engui-vp9-webm.json
-RUN test -f /ComfyUI/custom_nodes/ComfyUI-VideoHelperSuite/video_formats/h265-mp4.json
 RUN python3 -m py_compile /handler.py /upscale_controls.py
+RUN mkdir -p /ComfyUI/user/default/ComfyUI-Manager
+COPY config.ini /ComfyUI/user/default/ComfyUI-Manager/config.ini
+RUN chmod +x /entrypoint.sh /scripts/start_comfy_ram.sh /scripts/finish_cleanup.sh
+
 CMD ["/entrypoint.sh"]

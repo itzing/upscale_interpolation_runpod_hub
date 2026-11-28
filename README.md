@@ -298,5 +298,8 @@ recomputed at the worker. New controls are included in Engui's structured encryp
 owned media transport/output bindings are unchanged. Advanced transport results also include
 upscale_controls with effective settings and expected output metadata. Output MIME follows
 the actual image/video format. Calls without the block follow the original workflow unchanged.
-Dockerfile derives from the pinned deployed image76dfc466a to preserve all weights and runtime
-versions; Dockerfile.base preserves the former full-build recipe. No model startup downloads.
+Dockerfile performs a full build with the same model weight files and pinned source revisions
+selected before the deployed image76dfc466a build. See runtime-revisions.json. RunPod rejected
+the attempted private-image overlay build; Dockerfile.base preserves the former recipe.
+Python package resolution may differ from the old image; legacy small-image behavior is checked
+before promotion. No model startup downloads.
